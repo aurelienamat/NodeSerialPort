@@ -1,15 +1,23 @@
 const { SerialPort } = require('serialport')
 
+var portCom = "";
+
 async function listPort() {
     const ports = await SerialPort.list();
     console.log(ports);
+    ports.forEach(port => {
+        if(port.manufacturer.includes("Arduino")){
+            portCom = port.path;
+        }
+    })
+    console.log(portCom);
 }
 
 listPort();
 
 // // Create a port
 const port = new SerialPort({
-    path: 'COM4',
+    path: portCom,
     baudRate: 4800,
 })
 
