@@ -1,39 +1,62 @@
 const { SerialPort } = require('serialport')
 
-var portCom = "";
 
 async function listPort() {
     const ports = await SerialPort.list();
     console.log(ports);
+    var com;
     ports.forEach(port => {
-        if(port.manufacturer.includes("Arduino")){
-            portCom = port.path;
+        if (port.manufacturer.includes("Arduino")) {
+            com = port.path;
         }
     })
-    console.log(portCom);
+    console.log(com);
+    return com;
 }
 
-listPort();
+async function ConnectionArduino() {
 
-// // Create a port
-const port = new SerialPort({
-    path: portCom,
-    baudRate: 4800,
-})
+    const portComFind = await listPort();
+
+    // Create a port
+    const port = new SerialPort({
+        path: portComFind,
+        baudRate: 4800,
+    })
+
+    // // Read data that is available but keep the stream in "paused mode"
+    port.on('readable', function () {
+        //console.log('Data:', port.read())
+        const ascii = port.read().toString();
+        //console.log(ascii);
+        if (ascii.includes("$") || i > 0) {
+            tram += ascii;
+            i++;
+        }
+        if (ascii.includes("\r")) {
+            //console.log(tram);
+            identification(tram);
+            tram = "";
+            i = 0;
+        }
+    })
+}
+
+
 
 var i = 0;
 var tram = "";
 
 
-function identification(tram){
-    if(tram.includes("$GPGLL")){
+function identification(tram) {
+    if (tram.includes("$GPGLL")) {
         const split = tram.split(',');
         console.log("\n");
 
         //console.log(tram);
 
         //console.log(split);
-        
+
         const latitude = split[1];
         const longitude = split[3];
 
@@ -43,19 +66,4 @@ function identification(tram){
     }
 }
 
-// // Read data that is available but keep the stream in "paused mode"
-port.on('readable', function () {
-    //console.log('Data:', port.read())
-    const ascii = port.read().toString();
-    //console.log(ascii);
-    if (ascii.includes("$") || i > 0) {
-        tram += ascii;
-        i++;
-    }
-    if (ascii.includes("\r")) {
-        //console.log(tram);
-        identification(tram);
-        tram = "";
-        i = 0;
-    }
-})
+ConnectionArduino();
